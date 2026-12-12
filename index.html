@@ -388,9 +388,12 @@
       <label for="lgCorpEmail">¿Correo de la empresa (Outlook u otro)?</label>
       <input type="email" id="lgCorpEmail" placeholder="tu correo corporativo" autocomplete="off">
       <button class="lg-btn lg-btn-verde" id="lgLinkBtn" type="button" disabled>Enviarme el enlace de ingreso</button>
+      <label for="lgClave">¿Correo de la empresa con contraseña?</label>
+      <input type="password" id="lgClave" placeholder="tu contraseña" autocomplete="current-password">
+      <button class="lg-btn lg-btn-verde" id="lgClaveBtn" type="button" disabled>Entrar con contraseña</button>
       <p class="lg-note" style="margin-top:8px">Te llega un enlace a ese correo; lo pinchas y entras. Solo correos aprobados.</p>
       <p class="lg-estado" id="lgLinkEstado"></p>
-      <p class="lg-note">Ingreso con Google o con enlace a tu correo, solo para correos aprobados por Jhosua Herrera. Tu entrada y tus cambios quedan registrados con correo y hora. Elaborado por Jhosua Herrera</p>
+      <p class="lg-note">Ingreso con Google, con enlace a tu correo o con tu contraseña, solo para correos aprobados por Jhosua Herrera. Tu entrada y tus cambios quedan registrados con correo y hora. Elaborado por Jhosua Herrera</p>
     </div>
   </div>
 </div>
@@ -1582,7 +1585,7 @@ renderMatriz();
 /* Acceso con Google + registro LAT 1085 (2026-11-26): ingreso solo correos aprobados.
    Parte con jhosuaespinoza77@gmail.com; los demás se agregan después en CORREOS_OK y en las reglas. */
 (function(){
-  var CORREOS_OK=["jhosuaespinoza77@gmail.com"];
+  var CORREOS_OK=["jhosuaespinoza77@gmail.com","emanuel.lagos@grupocox.com"];
   var gate=document.getElementById('lampGate');
   if(!gate) return;
   var lamp=document.getElementById('lgLamp'),form=document.getElementById('lgForm');
@@ -1593,9 +1596,10 @@ renderMatriz();
   });
   var email=document.getElementById('lgEmail'),acepto=document.getElementById('lgAcepto'),btn=document.getElementById('lgEntrar');
   var corpEmail=document.getElementById('lgCorpEmail'),linkBtn=document.getElementById('lgLinkBtn'),linkEstado=document.getElementById('lgLinkEstado');
+  var clave=document.getElementById('lgClave'),claveBtn=document.getElementById('lgClaveBtn');
   var nota=gate.querySelector('.lg-note');
   var on=false;
-  function validar(){ var ok=(on&&acepto.checked); btn.disabled=!ok; if(linkBtn) linkBtn.disabled=!ok; }
+  function validar(){ var ok=(on&&acepto.checked); btn.disabled=!ok; if(linkBtn) linkBtn.disabled=!ok; if(claveBtn) claveBtn.disabled=!ok; }
   lamp.addEventListener('click',function(){ on=!on; lamp.classList.toggle('on',on); form.style.opacity=on?'1':'.35'; validar(); });
   acepto.addEventListener('change',validar);
   function registrarAcceso(user){
@@ -1648,6 +1652,22 @@ renderMatriz();
         estadoLink('No se pudo enviar el enlace. Revisa el correo e intenta de nuevo.','mal');
       });
     }catch(e){ estadoLink('El ingreso por enlace no está disponible en este momento.','mal'); }
+  });
+  /* Entrada con contraseña (2026-12-11, Emanuel Lagos, correo COX Outlook):
+     el correo corporativo ya escrito arriba + su contraseña. Solo correos aprobados. */
+  if(claveBtn) claveBtn.addEventListener('click',function(){
+    var correo=(corpEmail.value||'').trim().toLowerCase();
+    var pass=(clave.value||'');
+    if(!correo || correo.indexOf('@')===-1){ estadoLink('Escribe tu correo corporativo para entrar con contraseña.','mal'); return; }
+    if(CORREOS_OK.indexOf(correo)===-1){ estadoLink('Ese correo todavía no está aprobado. Pídele a Jhosua que lo agregue.','mal'); return; }
+    if(!pass){ estadoLink('Escribe tu contraseña.','mal'); return; }
+    try{
+      firebase.auth().signInWithEmailAndPassword(correo,pass).then(function(res){
+        entrar(res.user);
+      }).catch(function(){
+        estadoLink('Correo o contraseña incorrectos. Revisa y prueba de nuevo.','mal');
+      });
+    }catch(e){ estadoLink('El ingreso con contraseña no está disponible en este momento.','mal'); }
   });
   try{
     if(typeof firebase!=="undefined" && firebase.auth && firebase.auth().isSignInWithEmailLink(window.location.href)){
